@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PumpThread</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+            background: #dae0e6;
+            color: #1c1c1c;
+            line-height: 1.4;
+        }
+
+        /* Header */
+        .header {
+            background: #fff;
+            border-bottom: 1px solid #ccc;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-inner {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 0 20px;
+            height: 48px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+            font-size: 20px;
+            color: #16a34a;
+            text-decoration: none;
+            letter-spacing: -0.5px;
+        }
+
+        .logo-img {
+            width: 32px;
+            height: 32px;
+        }
+
+        .search-box {
+            flex: 1;
+            max-width: 600px;
+        }
+
+        .search-input {
+            width: 100%;
+            height: 36px;
+            padding: 0 16px;
+            background: #f6f7f8;
+            border: 1px solid #edeff1;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #16a34a;
+            background: #fff;
+        }
+
+        .header-right {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            margin-left: auto;
+        }
+
+        .header-btn {
+            height: 32px;
+            padding: 0 16px;
+            background: transparent;
+            border: 1px solid #0079d3;
+            color: #0079d3;
+            border-radius: 4px;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .header-btn:hover {
+            background: #f6f7f8;
+        }
+
+        .header-btn.primary {
+            background: #0079d3;
+            color: #fff;
+        }
+
+        .header-btn.primary:hover {
+            background: #006cbf;
+        }
+
+        .user-icon {
+            width: 32px;
+            height: 32px;
+            background: #16a34a;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        /* Layout */
+        .container {
+            max-width: 1280px;
+            margin: 24px auto 0;
+            padding: 0 20px;
+            display: grid;
+            grid-template-columns: 640px 312px;
+            gap: 24px;
+            align-items: start;
+        }
+
+        /* Posts Feed */
+        .feed {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .sort-tabs {
+            background: #fff;
+            border: 1px solid #ccc;
+            border-radius: 4px 4px 0 0;
+            display: flex;
+            height: 38px;
+        }
+
+        .sort-tab {
+            padding: 0 16px;
+            background: transparent;
+            border: none;
+            border-right: 1px solid #edeff1;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 14px;
+            color: #7c7c7c;
+        }
+
+        .sort-tab:last-child {
+            border-right: none;
+        }
+
+        .sort-tab:hover {
+            background: #f6f7f8;
+        }
+
+        .sort-tab.active {
+            color: #0079d3;
+            border-bottom: 2px solid #0079d3;
+        }
+
+        /* Create Post */
+        .create-post {
+            background: #fff;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            padding: 8px;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .create-avatar {
+            width: 38px;
+            height: 38px;
+            background: #16a34a;
+            border-radius: 50%;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .create-input {
+            flex: 1;
+            height: 38px;
+            padding: 0 16px;
+            background: #f6f7f8;
+            border: 1px solid #edeff1;
+            border-radius: 4px;
+            cursor: pointer;
+            color: #878a8c;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+        }
+
+        .create-input:hover {
+            border-color: #0079d3;
+            background: #fff;
+        }
+
+        /* Post Card */
+        .post {
+            background: #fff;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            display: flex;
+            position: relative;
+            transition: all 0.15s ease;
+            animation: slideInPost 0.3s ease-out;
+        }
+
+        @keyframes slideInPost {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .post:hover {
+            border-color: #898989;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .vote-area {
+            width: 40px;
+            background: #f8f9fa;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 8px 4px;
+            border-right: none;
+        }
+
+        .vote-btn {
+            width: 24px;
+            height: 24px;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            color: #878a8c;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            line-height: 1;
+        }
+
+        .vote-btn:hover {
+            background: #e9e9e9;
+            border-radius: 2px;
+            color: #1c1c1c;
+        }
+
+        .vote-btn.up.active {
+            color: #ff4500;
+        }
+
+        .vote-btn.down.active {
+            color: #7193ff;
+        }
+
+        .vote-score {
+            font-weight: 700;
+            font-size: 12px;
+            color: #1c1c1c;
+            margin: 4px 0;
+            font-family: 'Roboto Mono', monospace;
+            transition: all 0.2s ease;
+        }
+
+        .vote-score.increase {
+            animation: scoreUp 0.3s ease;
+        }
+
+        .vote-score.decrease {
+            animation: scoreDown 0.3s ease;
+        }
+
+        @keyframes scoreUp {
+            0% { transform: scale(1); color: #1c1c1c; }
+            50% { transform: scale(1.3); color: #ff4500; }
+            100% { transform: scale(1); color: #1c1c1c; }
+        }
+
+        @keyframes scoreDown {
+            0% { transform: scale(1); color: #1c1c1c; }
+            50% { transform: scale(1.3); color: #7193ff; }
+            100% { transform: scale(1); color: #1c1c1c; }
+        }
+
+        .post-body {
+            flex: 1;
+            padding: 8px 8px 8px 12px;
+        }
+
+        .post-top {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 12px;
+            color: #787878;
+            margin-bottom: 6px;
+        }
+
+        .subreddit {
+            font-weight: 700;
+            color: #1c1c1c;
+            text-decoration: none;
+        }
+
+        .subreddit:hover {
+            text-decoration: underline;
+        }
+
+        .post-author,
+        .post-time {
+            color: #787878;
+        }
+
+        .post-title {
+            font-size: 18px;
+            font-weight: 500;
+            margin: 0 0 6px 0;
+            line-height: 22px;
+            color: #1c1c1c;
+            cursor: pointer;
+        }
+
+        .post-title:hover {
+            color: #0079d3;
+        }
+
+        .post-content {
+            font-size: 14px;
+            color: #1c1c1c;
+            margin-bottom: 8px;
+            line-height: 21px;
+            max-height: 250px;
+            overflow: hidden;
+        }
+
+        .post-footer {
+            display: flex;
+            gap: 4px;
+        }
+
+        .post-action {
+            height: 32px;
+            padding: 0 8px;
+            background: transparent;
+            border: none;
+            border-radius: 2px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 12px;
+            color: #878a8c;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.15s;
+        }
+
+        .post-action:hover {
+            background: #f6f7f8;
+        }
+
+        .post-action:active {
+            transform: scale(0.95);
+        }
+
+        /* Comments */
+        .comments {
+            background: #f6f7f8;
+            padding: 16px;
+            display: none;
+            border-top: 1px solid #edeff1;
+            animation: expandComments 0.3s ease-out;
+        }
+
+        @keyframes expandComments {
+            from {
+                opacity: 0;
+                max-height: 0;
+                padding-top: 0;
+                padding-bottom: 0;
+            }
+            to {
+                opacity: 1;
+                max-height: 1000px;
+                padding-top: 16px;
+                padding-bottom: 16px;
+            }
+        }
+
+        .comments.open {
+            display: block;
+        }
+
+        .comment-form {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .comment-textarea {
+            min-height: 100px;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-family: 'Noto Sans', sans-serif;
+            font-size: 14px;
+            resize: vertical;
+        }
+
+        .comment-textarea:focus {
+            outline: none;
+            border-color: #0079d3;
+        }
+
+        .comment-submit {
+            align-self: flex-end;
+            height: 32px;
+            padding: 0 16px;
+            background: #0079d3;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .comment-submit:hover {
+            background: #006cbf;
+        }
+
+        .comment {
+            background: #fff;
+            border-left: 2px solid #edeff1;
+            padding: 8px;
+            margin-bottom: 8px;
+            animation: fadeInComment 0.3s ease-out;
+        }
+
+        @keyframes fadeInComment {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .comment-header {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 12px;
+            margin-bottom: 4px;
+        }
+
+        .comment-author {
+            font-weight: 700;
+            color: #1c1c1c;
+        }
+
+        .comment-time {
+            color: #787878;
+        }
+
+        .comment-text {
+            font-size: 14px;
+            line-height: 21px;
+            margin-bottom: 4px;
+        }
+
+        .comment-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .comment-action {
+            padding: 2px 4px;
+            background: transparent;
+            border: none;
+            font-size: 12px;
+            font-weight: 700;
+            color: #878a8c;
+            cursor: pointer;
+        }
+
+        .comment-action:hover {
+            text-decoration: underline;
+        }
+
+        .empty-state {
+            background: #fff;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            padding: 60px 20px;
+            text-align: center;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .empty-state h3 {
+            font-size: 18px;
+            margin-bottom: 8px;
+        }
+
+        .empty-state p {
+            color: #787878;
+            margin-bottom: 16px;
+        }
+
+        .empty-state button {
+            height: 36px;
+            padding: 0 24px;
+            background: #0079d3;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .empty-state button:hover {
+            background: #006cbf;
+            transform: translateY(-2px);
+        }
+
+        .empty-state button:active {
+            transform: translateY(0);
+        }
+
+        /* Sidebar */
+        .sidebar-card {
+            background: #fff;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            margin-bottom: 16px;
+            overflow: hidden;
+        }
+
+        .card-header {
+            padding: 12px;
+            background: #16a34a;
+            color: #fff;
+            font-weight: 700;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .card-body {
+            padding: 12px;
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .card-text {
+            font-size: 14px;
+            color: #787878;
+            line-height: 21px;
+            margin-bottom: 12px;
+        }
+
+        .card-button {
+            width: 100%;
+            height: 32px;
+            background: #0079d3;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .card-button:hover {
+            background: #006cbf;
+        }
+
+        .rules-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .rules-list li {
+            padding: 12px;
+            border-bottom: 1px solid #edeff1;
+            font-size: 14px;
+        }
+
+        .rules-list li:last-child {
+            border-bottom: none;
+        }
+
+        /* Modal */
+        .modal-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.6);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            animation: fadeInBackdrop 0.2s ease-out;
+        }
+
+        @keyframes fadeInBackdrop {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-backdrop.show {
+            display: flex;
+        }
+
+        .modal {
+            background: #fff;
+            width: 90%;
+            max-width: 740px;
+            border-radius: 4px;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: modalSlideIn 0.3s ease-out;
+        }
+
+        @keyframes modalSlideIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9) translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        .modal-header {
+            padding: 16px;
+            border-bottom: 1px solid #edeff1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-title {
+            font-size: 16px;
+            font-weight: 500;
+        }
+
+        .modal-close {
+            width: 32px;
+            height: 32px;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            font-size: 24px;
+            color: #787878;
+        }
+
+        .modal-body {
+            padding: 16px;
+        }
+
+        .form-field {
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #787878;
+            margin-bottom: 4px;
+            letter-spacing: 0.5px;
+        }
+
+        .form-input,
+        .form-textarea {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-family: 'Noto Sans', sans-serif;
+            font-size: 14px;
+        }
+
+        .form-input:focus,
+        .form-textarea:focus {
+            outline: none;
+            border-color: #0079d3;
+        }
+
+        .form-textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        .modal-footer {
+            padding: 16px;
+            border-top: 1px solid #edeff1;
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        .btn {
+            height: 32px;
+            padding: 0 16px;
+            border: none;
+            border-radius: 4px;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .btn-cancel {
+            background: transparent;
+            border: 1px solid #0079d3;
+            color: #0079d3;
+        }
+
+        .btn-submit {
+            background: #0079d3;
+            color: #fff;
+        }
+
+        .btn-submit:hover {
+            background: #006cbf;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: #1c1c1c;
+            color: #fff;
+            padding: 12px 16px;
+            border-radius: 4px;
+            font-size: 14px;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.3s;
+            z-index: 2000;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        @media (max-width: 960px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+            .sidebar {
+                display: none;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .search-box {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-inner">
+            <a href="#" class="logo">
+                <img src="logo.png" class="logo-img" alt="PumpThread">
+                <span>PumpThread</span>
+            </a>
+            <div class="search-box">
+                <input type="text" class="search-input" placeholder="Search">
+            </div>
+            <div class="header-right">
+                <button class="header-btn">Log In</button>
+                <button class="header-btn primary">Sign Up</button>
+                <div class="user-icon">A</div>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="feed">
+            <div class="sort-tabs">
+                <button class="sort-tab active">Hot</button>
+                <button class="sort-tab">New</button>
+                <button class="sort-tab">Top</button>
+                <button class="sort-tab">Rising</button>
+            </div>
+
+            <div class="create-post" onclick="openModal()">
+                <div class="create-avatar">A</div>
+                <div class="create-input">Create Post</div>
+            </div>
+
+            <div id="posts"></div>
+        </div>
+
+        <aside class="sidebar">
+            <div class="sidebar-card">
+                <div class="card-header">Home</div>
+                <div class="card-body">
+                    <div class="card-title">Welcome to PumpThread</div>
+                    <div class="card-text">Your home for discussion and sharing ideas.</div>
+                    <button class="card-button" onclick="openModal()">Create Post</button>
+                </div>
+            </div>
+
+            <div class="sidebar-card">
+                <div class="card-header">Community Rules</div>
+                <ul class="rules-list">
+                    <li>1. Be respectful</li>
+                    <li>2. No spam</li>
+                    <li>3. Original content only</li>
+                    <li>4. Stay on topic</li>
+                </ul>
+            </div>
+        </aside>
+    </div>
+
+    <div class="modal-backdrop" id="modal" onclick="closeModal(event)">
+        <div class="modal" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <div class="modal-title">Create a post</div>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <form onsubmit="submitPost(event)">
+                <div class="modal-body">
+                    <div class="form-field">
+                        <label class="form-label">Title</label>
+                        <input type="text" class="form-input" id="titleInput" required placeholder="Title">
+                    </div>
+                    <div class="form-field">
+                        <label class="form-label">Text (optional)</label>
+                        <textarea class="form-textarea" id="contentInput" placeholder="Text (optional)"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-cancel" onclick="closeModal()">Cancel</button>
+                    <button type="submit" class="btn btn-submit">Post</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let posts = [];
+        let postId = 0;
+
+        function render() {
+            const container = document.getElementById('posts');
+            
+            if (posts.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <h3>No posts yet</h3>
+                        <p>Be the first to create a post</p>
+                        <button onclick="openModal()">Create Post</button>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = posts.map(post => `
+                <div class="post" id="post-${post.id}">
+                    <div class="vote-area">
+                        <button class="vote-btn up ${post.vote === 1 ? 'active' : ''}" onclick="vote(${post.id}, 1)">▲</button>
+                        <div class="vote-score">${post.score}</div>
+                        <button class="vote-btn down ${post.vote === -1 ? 'active' : ''}" onclick="vote(${post.id}, -1)">▼</button>
+                    </div>
+                    <div class="post-body">
+                        <div class="post-top">
+                            <a href="#" class="subreddit">r/general</a>
+                            <span>•</span>
+                            <span class="post-author">Posted by u/anonymous</span>
+                            <span>•</span>
+                            <span class="post-time">${timeAgo(post.time)}</span>
+                        </div>
+                        <h3 class="post-title" onclick="toggleComments(${post.id})">${esc(post.title)}</h3>
+                        ${post.content ? `<div class="post-content">${esc(post.content)}</div>` : ''}
+                        <div class="post-footer">
+                            <button class="post-action" onclick="toggleComments(${post.id})">
+                                ${post.comments.length} Comments
+                            </button>
+                            <button class="post-action" onclick="share(${post.id})">Share</button>
+                            <button class="post-action" onclick="save(${post.id})">
+                                ${post.saved ? 'Unsave' : 'Save'}
+                            </button>
+                            <button class="post-action" onclick="del(${post.id})">Delete</button>
+                        </div>
+                        <div class="comments ${post.showComments ? 'open' : ''}" id="comments-${post.id}">
+                            <div class="comment-form">
+                                <textarea class="comment-textarea" id="comment-${post.id}" placeholder="What are your thoughts?"></textarea>
+                                <button class="comment-submit" onclick="addComment(${post.id})">Comment</button>
+                            </div>
+                            ${post.comments.map(c => `
+                                <div class="comment">
+                                    <div class="comment-header">
+                                        <span class="comment-author">u/anonymous</span>
+                                        <span>•</span>
+                                        <span class="comment-time">${timeAgo(c.time)}</span>
+                                    </div>
+                                    <div class="comment-text">${esc(c.text)}</div>
+                                    <div class="comment-actions">
+                                        <button class="comment-action">Reply</button>
+                                        <button class="comment-action">Share</button>
+                                        <button class="comment-action">Report</button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                            ${post.comments.length === 0 ? '<p style="text-align:center;color:#787878;padding:20px">No comments yet</p>' : ''}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openModal() {
+            document.getElementById('modal').classList.add('show');
+            setTimeout(() => document.getElementById('titleInput').focus(), 100);
+        }
+
+        function closeModal(e) {
+            if (e && e.target.className !== 'modal-backdrop show') return;
+            document.getElementById('modal').classList.remove('show');
+            document.getElementById('titleInput').value = '';
+            document.getElementById('contentInput').value = '';
+        }
+
+        function submitPost(e) {
+            e.preventDefault();
+            const title = document.getElementById('titleInput').value;
+            const content = document.getElementById('contentInput').value;
+
+            posts.unshift({
+                id: postId++,
+                title,
+                content,
+                score: 1,
+                vote: 1,
+                time: new Date(),
+                comments: [],
+                showComments: false,
+                saved: false
+            });
+
+            render();
+            closeModal();
+            toast('Post created');
+        }
+
+        function vote(id, dir) {
+            const post = posts.find(p => p.id === id);
+            if (!post) return;
+
+            const oldScore = post.score;
+
+            if (post.vote === dir) {
+                post.score -= dir;
+                post.vote = 0;
+            } else {
+                if (post.vote !== 0) post.score -= post.vote;
+                post.score += dir;
+                post.vote = dir;
+            }
+
+            render();
+
+            // Add animation to score change
+            setTimeout(() => {
+                const scoreEl = document.querySelector(`#post-${id} .vote-score`);
+                if (scoreEl) {
+                    scoreEl.classList.add(post.score > oldScore ? 'increase' : 'decrease');
+                    setTimeout(() => {
+                        scoreEl.classList.remove('increase', 'decrease');
+                    }, 300);
+                }
+            }, 10);
+        }
+
+        function toggleComments(id) {
+            const post = posts.find(p => p.id === id);
+            if (!post) return;
+            post.showComments = !post.showComments;
+            render();
+        }
+
+        function addComment(id) {
+            const text = document.getElementById(`comment-${id}`).value.trim();
+            if (!text) return;
+
+            const post = posts.find(p => p.id === id);
+            if (!post) return;
+
+            post.comments.push({
+                text,
+                time: new Date()
+            });
+
+            render();
+            setTimeout(() => {
+                document.getElementById(`comments-${id}`).classList.add('open');
+            }, 10);
+            toast('Comment added');
+        }
+
+        function share(id) {
+            toast('Link copied');
+        }
+
+        function save(id) {
+            const post = posts.find(p => p.id === id);
+            if (!post) return;
+            post.saved = !post.saved;
+            render();
+            toast(post.saved ? 'Saved' : 'Unsaved');
+        }
+
+        function del(id) {
+            if (!confirm('Delete this post?')) return;
+            posts = posts.filter(p => p.id !== id);
+            render();
+            toast('Post deleted');
+        }
+
+        function toast(msg) {
+            const t = document.createElement('div');
+            t.className = 'toast';
+            t.textContent = msg;
+            document.body.appendChild(t);
+            setTimeout(() => t.classList.add('show'), 10);
+            setTimeout(() => {
+                t.classList.remove('show');
+                setTimeout(() => t.remove(), 300);
+            }, 2500);
+        }
+
+        function timeAgo(date) {
+            const sec = Math.floor((new Date() - date) / 1000);
+            if (sec < 60) return 'just now';
+            const min = Math.floor(sec / 60);
+            if (min < 60) return min + 'm ago';
+            const hr = Math.floor(min / 60);
+            if (hr < 24) return hr + 'h ago';
+            return Math.floor(hr / 24) + 'd ago';
+        }
+
+        function esc(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        render();
+    </script>
+</body>
+</html>
